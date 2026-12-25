@@ -7,7 +7,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 final class RoomConnection {
-    static final int PORT=43820;
+    static final int PORT=43822;
     static long now() { return System.nanoTime()/1_000_000L; }
     static String cleanName(String name) {
         String safe=name==null?"":name.replaceAll("[^A-Za-z0-9 _-]","").trim();
@@ -61,7 +61,14 @@ final class RoomConnection {
                 synchronized(this) {
                     boolean host=hostKey.equals(join[3]) && rules.players.isEmpty();
                     if (rules.players.isEmpty() && !host) { peer.send("ERROR|Host is not ready"); return; }
-                    RoomRules.Player p=rules.add(cleanName(join[2]),host);
+                    String name=cleanName(join[2]);
+                    if(!rules.players.isEmpty() && rules.players.get(1)!=null &&
+                        rules.players.get(1).name.matches("V2[0-7]_.+")){
+                        if(!name.matches("V2[0-7]_.+")) {peer.send("ERROR|Use Shield v0.2 on both phones");return;}
+                        for(RoomRules.Player member:rules.players.values())
+                            if(member.name.charAt(2)==name.charAt(2)){peer.send("ERROR|Shirt already taken. Choose another color.");return;}
+                    }
+                    RoomRules.Player p=rules.add(name,host);
                     if(p==null) { peer.send("ERROR|Room is full or match already started"); return; }
                     peers.put(peer,p); peer.send("WELCOME|"+p.id); broadcast();
                 }
